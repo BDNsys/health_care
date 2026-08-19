@@ -1,0 +1,76 @@
+# ==========================================
+# Django & Python Core
+# ==========================================
+*.pyc
+*.pyo
+*.pyd
+__pycache__/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ==========================================
+# Package Managers & Virtual Environments
+# ==========================================
+# uv & virtual environments
+.venv/
+venv/
+ENV/
+.env/
+
+# ==========================================
+# Django Specific Media & Databases
+# ==========================================
+# Databases (Never commit your local database file)
+*.sqlite3
+*.sqlite3-journal
+
+# Local Media / Uploaded files
+media/
+staticfiles/
+static_root/
+
+# ==========================================
+# Security & Environment Variables
+# ==========================================
+# Secret files containing API credentials and keys
+.env
+.env.*
+*.ini
+secrets.json
+
+# ==========================================
+# Text Editors, IDEs & OS Configuration
+# ==========================================
+# VS Code
+.vscode/
+*.code-workspace
+
+# PyCharm / IntelliJ
+.idea/
+
+# Operating System files
+.DS_Store
+Thumbs.db
+

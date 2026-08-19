@@ -1,0 +1,204 @@
+# =========================================================
+# OS / Editor
+# =========================================================
+
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+.history/
+
+
+# =========================================================
+# Environment / Secrets
+# =========================================================
+
+.env
+.env.*
+
+*.pem
+*.key
+*.crt
+secrets/
+credentials/
+
+
+# =========================================================
+# Python / Django Backend
+# =========================================================
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.class
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python tooling
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Build/package artifacts
+build/
+dist/
+*.egg-info/
+
+# Django
+*.log
+
+# Local Django database
+backend/db.sqlite3
+backend/db.sqlite3-journal
+
+# Django static/media generated files
+backend/staticfiles/
+backend/media/
+
+# Python compiled files
+**/__pycache__/
+**/*.pyc
+
+
+# =========================================================
+# UV
+# =========================================================
+
+# DO NOT ignore uv.lock
+# uv.lock should normally be committed.
+
+
+# =========================================================
+# Node / Vue / Frontend
+# =========================================================
+
+node_modules/
+
+# Vite
+frontend/dist/
+frontend/.vite/
+
+# Node logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Package manager caches
+.npm/
+.yarn/
+.pnpm-store/
+
+# TypeScript
+*.tsbuildinfo
+
+# Vue
+frontend/.eslintcache
+
+
+# =========================================================
+# Generated Frontend Deployment Files
+# =========================================================
+
+# If root public/ is generated from frontend build
+/public/assets/
+/public/index.html
+
+# If public/ is entirely generated, use this instead:
+# /public/
+
+
+# =========================================================
+# Tauri / Rust
+# =========================================================
+
+# Rust build output
+target/
+
+# Tauri generated build artifacts
+frontend/apps/desktop-mobile/src-tauri/target/
+frontend/apps/desktop-mobile/src-tauri/gen/
+
+# Tauri bundles
+frontend/apps/desktop-mobile/src-tauri/*.app
+frontend/apps/desktop-mobile/src-tauri/*.dmg
+frontend/apps/desktop-mobile/src-tauri/*.deb
+frontend/apps/desktop-mobile/src-tauri/*.rpm
+frontend/apps/desktop-mobile/src-tauri/*.AppImage
+frontend/apps/desktop-mobile/src-tauri/*.msi
+frontend/apps/desktop-mobile/src-tauri/*.exe
+frontend/apps/desktop-mobile/src-tauri/*.apk
+frontend/apps/desktop-mobile/src-tauri/*.aab
+
+# Rust lock file:
+# Keep Cargo.lock for applications.
+# Do NOT ignore it.
+
+
+# =========================================================
+# Tauri / Node
+# =========================================================
+
+frontend/apps/desktop-mobile/node_modules/
+
+
+# =========================================================
+# Generated files
+# =========================================================
+
+*.generated.*
+*.tmp
+*.temp
+*.bak
+
+
+# =========================================================
+# Logs
+# =========================================================
+
+*.log
+logs/
+
+
+# =========================================================
+# Database / Local development
+# =========================================================
+
+*.sqlite
+*.sqlite3
+*.sqlite3-journal
+
+# Local database dumps
+*.dump
+*.sql.gz
+
+
+# =========================================================
+# Docker
+# =========================================================
+
+docker-compose.override.yml
+
+
+# =========================================================
+# Test / Temporary
+# =========================================================
+
+tmp/
+temp/
+.cache/
