@@ -1,4 +1,4 @@
-#user/views
+# user/views
 import datetime
 import requests as http_requests
 
@@ -10,38 +10,39 @@ from google.auth.transport import requests as google_requests
 from django.conf import settings
 from users.services import generate_token
 from .models import User
-from .schemas import GoogleAuthIn, GooglePkceIn, TokenOut
+from .schemas import GoogleAuthIn, GooglePkceIn, TokenOut, GOOGLE_CLIENTS
 
 
-user_api=NinjaAPI()
-@user_api.post("/auth/google")
-def google_auth(request,payload :GoogleAuthIn):
-    try:
-        idinfo=id_token.verify_oauth2_token(
-                payload.credential,
-                requests.Request(),
-                settings.GOOGLE_CLIENT_ID
-                )
-        email=idinfo['email']
-        name= idinfo.get('name','')
-        user,created= User.objects.get_or_create(
-                username=email,
-                defaults={'email':email,'first_name':name}
-                )
-        access_token,refresh_token=generate_token(user)
-        return {
-                "success":True,
-                "access_token":access_token,
-                "refresh_token":refresh_token,
-                "user":{
-                        "id":str(user.id),
-                        "email":user.email,
-                        "name":user.first_name
-                    }
-
-                }
-    except ValueError as e:
-        return user_api.create_response(request, {"detail": str(e)}, status=400)
+user_api = NinjaAPI()
+# @user_api.post("/auth/google")
+# def google_auth(request,payload :GoogleAuthIn):
+#   try:
+#       idinfo=id_token.verify_oauth2_token(
+#               payload.credential,
+#               request.Request(),
+#               settings.GOOGLE_CLIENT_ID
+#               )
+#       email=idinfo['email']
+#       name= idinfo.get('name','')
+#       user,created= User.objects.get_or_create(
+#               username=email,
+#               defaults={'email':email,'first_name':name}
+#               )
+#       access_token,refresh_token=generate_token(user)
+#       return {
+#               "success":True,
+#               "access_token":access_token,
+#               "refresh_token":refresh_token,
+#               "user":{
+#                       "id":str(user.id),
+#                       "email":user.email,
+#                       "name":user.first_name
+#                   }
+#
+#               }
+#   except ValueError as e:
+#       return user_api.create_response(request, {"detail": str(e)}, status=400)
+#
 
 
 @user_api.post("/auth/google/pkce")
@@ -59,15 +60,17 @@ def google_pkce_auth(request, payload: GooglePkceIn):
     verifies the returned ID token, upserts the user, and returns JWTs.
     No client_secret is sent to the frontend at any point.
     """
-    client_id     = settings.GOOGLE_CLIENT_ID
-    client_secret = settings.GOOGLE_CLIENT_SECRET  # stays server-side only
+    if payload.client_id not in GOOGLE_CLIENTS:
+        raise HttpError(400, "invalid clinet id")
+    client_id = payload.client_id
+    client_secret = GOOGLE_CLIENTS[client_id]  # stays server-side only
 
     # ── Step 1: Exchange auth code + code_verifier for tokens ─────────────────
     token_data_payload = {
-        "code":          payload.code,
-        "client_id":     client_id,
-        "redirect_uri":  payload.redirect_uri,
-        "grant_type":    "authorization_code",
+        "code": payload.code,
+        "client_id": client_id,
+        "redirect_uri": payload.redirect_uri,
+        "grant_type": "authorization_code",
         "code_verifier": payload.code_verifier,  # PKCE proof
     }
     if client_secret:
@@ -98,7 +101,7 @@ def google_pkce_auth(request, payload: GooglePkceIn):
         raise HttpError(401, f"ID token verification failed: {exc}")
 
     email = idinfo["email"]
-    name  = idinfo.get("name", "")
+    name = idinfo.get("name", "")
 
     # ── Step 3: Upsert user ───────────────────────────────────────────────────
     user, _ = User.objects.get_or_create(
@@ -113,12 +116,12 @@ def google_pkce_auth(request, payload: GooglePkceIn):
     # ── Step 4: Mint JWTs ─────────────────────────────────────────────────────
     access_token, refresh_token = generate_token(user)
     return {
-        "success":       True,
-        "access_token":  access_token,
+        "success": True,
+        "access_token": access_token,
         "refresh_token": refresh_token,
         "user": {
-            "id":    str(user.id),
+            "id": str(user.id),
             "email": user.email,
-            "name":  user.first_name,
+            "name": user.first_name,
         },
     }

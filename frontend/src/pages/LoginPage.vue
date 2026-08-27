@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   generateCodeVerifier,
@@ -15,14 +15,125 @@ const isLoading = ref(false)
 const error     = ref('')
 
 // ── Environment ───────────────────────────────────────────────────────────────
-const GOOGLE_CLIENT_ID  = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''
+
 const DJANGO_API_BASE   = import.meta.env.VITE_DJANGO_API_URL ?? '/api/user'
 // Redirect URI must be registered in Google Cloud Console
+const DEEP_LINK_SCHEME = 'dentalpro://auth/callback'
 const REDIRECT_URI      = import.meta.env.VITE_GOOGLE_REDIRECT_URI
   ?? `${window.location.origin}/login`
 
-// ── Detect Tauri ──────────────────────────────────────────────────────────────
+// ──  Detect Tauri ──────────────────────────────────────────────────────────────
 const isTauri = () => typeof (window as any).__TAURI__ !== 'undefined'
+
+
+//  ── Utility to resolve platform-specific clinet id and redirect uri ──────────
+async function getOAuthConfig(){
+    if (!isTauri()){
+        
+        return{
+            clientId:import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
+            redirectUri: REDIRECT_URI//`${window.location.origin}/login`
+        }
+
+
+    }
+
+    const {type }= await import('@tauri-apps/plugin-os')
+    const osType= await type()
+    if (osType==='ios'){
+        return {
+            clientId:import.meta.env.VITE_GOOGLE_CLIENT_ID_IOS ?? '',
+            redirectUri:DEEP_LINK_SCHEME,
+        }
+    }
+    else if (osType==='android'){
+        return{
+
+            clientId:import.meta.env.VITE_GOOGLE_CLIENT_ID_MOBILE ?? '',
+            redirectUri:DEEP_LINK_SCHEME,
+
+        }
+    }
+
+
+    return{
+
+
+            clientId:import.meta.env.VITE_GOOGLE_CLIENT_ID_DESKTOP ?? '',
+            redirectUri:DEEP_LINK_SCHEME,
+    }
+
+
+}
+// ── Core flow Exchange auth flow with django ninja────────────────────────────
+async function exchangeCodeForTokens(code: string,state :string, clientId: string, redirectUri:string){
+    isLoading.value=true
+    const stored=retrievePkceParams()
+    if (!stored){
+        error.value='Session expired. Please try signing in again'
+        isLoading.value=false
+        return
+    }
+
+    if (stored.state!==state){
+        error.value='Invalid state parameter. Possible CSRF attack. Please retry'
+        clearPkceParams()
+        isLoading.value=false
+        return
+    }
+    try{
+        const res= await fetch(`${DJANGO_API_BASE}/auth/google/pkce`,{
+            
+            method: 'POST',
+            headers: { 'Content-Type':'application/json'},
+            body:JSON.stringify({
+                client_id:clientId,
+                code,
+                code_verifier:stored.verifier,
+                redirect_uri: redirectUri,
+
+
+            }),
+
+
+        })
+
+        if (!res.ok){
+            const body= await res.json().catch(()=>({}))
+            throw new Error(body?.detail ?? `Server error ${res.status}`)
+            
+        }
+        const data= await  res.json()
+        clearPkceParams()
+        localStorage.setItem('session_token',data.access_token)
+        if (data.refresh_token){
+            localStorage.setItem('refresh_token',data.refresh_token)
+
+        }
+        router.push('/dashboard')
+
+
+    }
+    catch(err :any){
+        error.value=err?.message ?? 'Failed to complete sign-in. Please try again'
+    }
+    finally{
+        isLoading.value=false
+        }
+
+
+
+
+}
+
+
+
+
+
+
+
+
+
 
 // ── PKCE Google OAuth ─────────────────────────────────────────────────────────
 
@@ -31,40 +142,27 @@ const isTauri = () => typeof (window as any).__TAURI__ !== 'undefined'
  * Generates verifier + challenge, stores verifier, then redirects to Google.
  */
 async function handleGoogleLogin() {
-  if (!GOOGLE_CLIENT_ID) {
-    error.value = 'Google Client ID is not configured. Set VITE_GOOGLE_CLIENT_ID.'
-    return
-  }
-  isLoading.value = true
+ // ── Step 1: initiate flow──────────────────────────────────────────
+ isLoading.value = true
   error.value = ''
-
-  try {
+ try{
+    const{clientId,redirectUri}=await getOAuthConfig()
+    if (!clientId){
+        error.value='Google Client ID is not for this platform.'
+        isLoading.value=false
+        return
+    }
+    
     const verifier  = await generateCodeVerifier()
     const challenge = await generateCodeChallenge(verifier)
     const state     = generateState()
 
-    // Persist before navigating away (cleared after successful exchange)
-    storePkceParams(verifier, state)
+    storePkceParams(verifier,state)
+   // const params= new URLSearchParams
 
-    if (isTauri()) {
-      // In Tauri, invoke the Rust command that opens the system browser
-      // and waits for the deep-link callback with the code.
-      const { invoke } = await import('@tauri-apps/api/core')
-      const token: string = await invoke('cmd_google_pkce_login', {
-        clientId: GOOGLE_CLIENT_ID,
-        redirectUri: REDIRECT_URI,
-        codeChallenge: challenge,
-        state,
-        verifier,
-      })
-      clearPkceParams()
-      localStorage.setItem('session_token', token)
-      router.push('/dashboard')
-    } else {
-      // Web: redirect to Google with PKCE params
       const params = new URLSearchParams({
-        client_id:             GOOGLE_CLIENT_ID,
-        redirect_uri:          REDIRECT_URI,
+        client_id:            clientId,
+        redirect_uri:          redirectUri,
         response_type:         'code',
         scope:                 'openid email profile',
         access_type:           'offline',
@@ -73,14 +171,45 @@ async function handleGoogleLogin() {
         code_challenge_method: 'S256',
         state,
       })
-      window.location.href =
-        `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
+      const authUrl=`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
+      if(isTauri()){
+            const {openUrl}=await import ('@tauri-apps/plugin-opener')
+            await openUrl(authUrl)
+
+      }else{
+        window.location.href=authUrl
+      }
+    }catch(err:any){
+        error.value=err?.message ?? 'Authentication failed please try again'
+        isLoading.value=false
     }
-  } catch (err: any) {
-    error.value = err?.message ?? 'Authentication failed. Please try again.'
-    isLoading.value = false
-  }
+
+
 }
+
+//─── Step 2: Listner callbacks url and deep links────────────────
+
+let unlistenDeepLink:(()=>void) | null=null
+
+async function processDeepLinkUrl(urlStr:string){
+    if (!urlStr.startsWith(DEEP_LINK_SCHEME)) return
+    const url =new URL(urlStr)
+    const code = url.searchParams.get('code')
+    const state = url.searchParams.get('state')
+    const errParam=url.searchParams.get('error')
+
+    if (errParam){
+        error.value=`Google sign-in was cancelled or denied (${errParam})`
+        return
+    }
+    if (code && state){
+        const {clientId,redirectUri}=await getOAuthConfig()
+        await exchangeCodeForTokens(code,state,clientId,redirectUri)
+
+    }
+
+}
+
 
 /**
  * Step 2 – Handle the OAuth callback (Google redirects back here).
@@ -88,7 +217,43 @@ async function handleGoogleLogin() {
  * the code + verifier to Django Ninja for the actual token exchange.
  */
 onMounted(async () => {
-  const params = new URLSearchParams(window.location.search)
+
+    if (isTauri()){
+        const {onOpenUrl,getCurrent}= await import ('@tauri-apps/plugin-deep-link')
+        // handle deeplink if app was launched via URL
+        const initialUrls= await getCurrent()
+        if (initialUrls && initialUrls.length >0){
+            processDeepLinkUrl(initialUrls[0])
+
+        }
+        unlistenDeepLink=await onOpenUrl((urls: any)=>{
+
+        for (const url of urls){
+            processDeepLinkUrl(url)
+        }
+        })
+
+    }else{
+        const params = new URLSearchParams(window.location.search)
+        const code   = params.get('code')
+        const state  = params.get('state')
+        const errParam = params.get('error')
+        if (errParam){
+          error.value=`Google sign-in was cancelled or denied (${errParam})`
+          window.history.replaceState({},'','/login')
+          return
+        }
+        if (code && state){
+          window.history.replaceState({},'','/login')
+          const {clientId,redirectUri}=await getOAuthConfig()
+          await  exchangeCodeForTokens(code,state,clientId,redirectUri)
+
+        }
+
+
+    }
+
+/*  const params = new URLSearchParams(window.location.search)
   const code   = params.get('code')
   const state  = params.get('state')
   const errParam = params.get('error')
@@ -127,6 +292,7 @@ onMounted(async () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        client_id:GOOGLE_CLIENT_ID,
         code,
         code_verifier: stored.verifier,
         redirect_uri: REDIRECT_URI,
@@ -149,7 +315,11 @@ onMounted(async () => {
     error.value = err?.message ?? 'Failed to complete sign-in. Please try again.'
   } finally {
     isLoading.value = false
-  }
+  }*/
+})
+onUnmounted(()=>{
+  if(unlistenDeepLink) unlistenDeepLink
+
 })
 </script>
 

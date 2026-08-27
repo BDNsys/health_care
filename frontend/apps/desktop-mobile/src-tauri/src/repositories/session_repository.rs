@@ -56,10 +56,7 @@ impl SessionRepository {
     /// Revoke (delete) all sessions for a user – used on logout.
     pub fn revoke_all_for_user(&self, user_id: &str) -> Result<usize> {
         let conn = self.pool.lock().unwrap();
-        let count = conn.execute(
-            "DELETE FROM sessions WHERE user_id = ?1",
-            [user_id],
-        )?;
+        let count = conn.execute("DELETE FROM sessions WHERE user_id = ?1", [user_id])?;
         Ok(count)
     }
 

@@ -76,8 +76,8 @@ async fn proxy_to_django(
 
     match upstream.send().await {
         Ok(resp) => {
-            let status = StatusCode::from_u16(resp.status().as_u16())
-                .unwrap_or(StatusCode::BAD_GATEWAY);
+            let status =
+                StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
 
             let mut builder = axum::response::Response::builder().status(status);
 
@@ -110,12 +110,11 @@ async fn proxy_to_django(
 /// - `static_dir`: path to Vite build output (the `/public` folder at project root).
 /// - `django_url`: base URL of the Django backend, e.g. `http://127.0.0.1:8000`.
 pub fn build_router(state: SharedState, static_dir: &str) -> Router {
-    let django_url = std::env::var("DJANGO_API_URL")
-        .unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
+    let django_url =
+        std::env::var("DJANGO_API_URL").unwrap_or_else(|_| "http://127.0.0.1:8000".to_string());
 
     // Rust-only routes
-    let rust_api = Router::new()
-        .route("/health", get(health));
+    let rust_api = Router::new().route("/health", get(health));
 
     // Django proxy: all /api/* requests forwarded upstream
     let django_proxy = Router::new()
@@ -130,11 +129,9 @@ pub fn build_router(state: SharedState, static_dir: &str) -> Router {
         .nest("/api", django_proxy)
         // Everything else → Vue SPA static files
         .fallback_service(
-            ServeDir::new(static_dir).fallback(
-                axum::routing::get_service(
-                    tower_http::services::ServeFile::new(format!("{static_dir}/index.html")),
-                ),
-            ),
+            ServeDir::new(static_dir).fallback(axum::routing::get_service(
+                tower_http::services::ServeFile::new(format!("{static_dir}/index.html")),
+            )),
         )
         .layer(CorsLayer::permissive())
         .layer(TraceLayer::new_for_http())

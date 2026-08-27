@@ -35,6 +35,7 @@ pub fn run() {
     let state = AppState { db: db.clone() };
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_os::init())
         .manage(state)
         .setup(|app| {
             if cfg!(debug_assertions) {

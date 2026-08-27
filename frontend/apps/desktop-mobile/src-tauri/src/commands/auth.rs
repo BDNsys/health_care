@@ -10,9 +10,7 @@
 //!   4. Returns the Django access_token to the Vue webview.
 
 use crate::{
-    db::pool::DbPool,
-    repositories::session_repository::SessionRepository,
-    services::auth_service,
+    db::pool::DbPool, repositories::session_repository::SessionRepository, services::auth_service,
 };
 use serde::{Deserialize, Serialize};
 use tauri::State;
@@ -101,11 +99,11 @@ pub async fn cmd_exchange_pkce_code(
         .map_err(|e| e.to_string())?;
 
     Ok(AuthResponse {
-        access_token:  resp.access_token,
+        access_token: resp.access_token,
         refresh_token: resp.refresh_token,
         user_id,
-        email:         resp.user.email,
-        display_name:  resp.user.name,
+        email: resp.user.email,
+        display_name: resp.user.name,
     })
 }
 
@@ -115,8 +113,7 @@ pub async fn cmd_validate_session(
     token: String,
     app_state: tauri::State<'_, AppState>,
 ) -> Result<bool, String> {
-    auth_service::validate_local_session(&token, &app_state.db)
-        .map_err(|e| e.to_string())
+    auth_service::validate_local_session(&token, &app_state.db).map_err(|e| e.to_string())
 }
 
 /// Logout – revoke local session cache.
@@ -125,6 +122,5 @@ pub async fn cmd_logout(
     token: String,
     app_state: tauri::State<'_, AppState>,
 ) -> Result<(), String> {
-    auth_service::revoke_local_session(&token, &app_state.db)
-        .map_err(|e| e.to_string())
+    auth_service::revoke_local_session(&token, &app_state.db).map_err(|e| e.to_string())
 }

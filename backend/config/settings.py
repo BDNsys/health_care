@@ -31,8 +31,8 @@ ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
 
 # CORS – allow the Vue dev server and the Rust proxy to reach Django
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:8080",   # Vite dev server
-    "http://localhost:3000",   # Rust/Axum web mode
+    "http://localhost:8080",  # Vite dev server
+    "http://localhost:3000",  # Rust/Axum web mode
 ]
 CORS_ALLOW_CREDENTIALS = True
 
@@ -49,11 +49,11 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "corsheaders",
     "core",
-    "users"
+    "users",
 ]
 
 MIDDLEWARE = [
-    "corsheaders.middleware.CorsMiddleware",   # must be first
+    "corsheaders.middleware.CorsMiddleware",  # must be first
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -141,6 +141,12 @@ MAILERS = {
 }
 
 
-JWT_SECRET           = os.getenv("JWT_SECRET") or os.getenv("JWT_SECRET_KEY")
-GOOGLE_CLIENT_ID     = os.getenv("GOOGLE_CLIENT_ID")
-GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("GOOGLE_SECRET")  # server-side only
+JWT_SECRET = os.getenv("JWT_SECRET") or os.getenv("JWT_SECRET_KEY") or ""
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID") or ""
+GOOGLE_CLIENT_SECRET = (
+    os.getenv("GOOGLE_CLIENT_SECRET") or os.getenv("GOOGLE_SECRET") or ""
+)  # server-side only
+
+
+GOOGLE_CLIENT_ID_MOBILE = os.getenv("GOOGLE_CLIENT_ID_MOBILE") or ""
+GOOGLE_CLIENT_ID_DESKTOP = os.getenv("GOOGLE_CLIENT_ID_DESKTOP") or ""

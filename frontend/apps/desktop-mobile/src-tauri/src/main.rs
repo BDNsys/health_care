@@ -12,8 +12,7 @@ async fn main() {
             .unwrap_or(3000);
 
         // The web build output is placed in the project root /public by Vite.
-        let static_dir = std::env::var("STATIC_DIR")
-            .unwrap_or_else(|_| "public".to_string());
+        let static_dir = std::env::var("STATIC_DIR").unwrap_or_else(|_| "public".to_string());
 
         app_lib::run_web_server(port, &static_dir).await;
     } else {

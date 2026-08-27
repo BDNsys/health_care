@@ -10,10 +10,9 @@ struct Migration {
     sql: &'static str,
 }
 
-const MIGRATIONS: &[Migration] = &[
-    Migration {
-        version: 1,
-        sql: "
+const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    sql: "
             CREATE TABLE IF NOT EXISTS schema_versions (
                 version   INTEGER PRIMARY KEY,
                 applied_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -68,8 +67,7 @@ const MIGRATIONS: &[Migration] = &[
             CREATE INDEX IF NOT EXISTS idx_appointments_scheduled ON appointments(scheduled_at);
             CREATE INDEX IF NOT EXISTS idx_sessions_user          ON sessions(user_id);
         ",
-    },
-];
+}];
 
 /// Apply all pending migrations in order.
 pub fn run(conn: &Connection) -> Result<()> {

@@ -1,8 +1,10 @@
+
+from __future__ import annotations
 from django.contrib.auth.models import AbstractUser, UserManager
+
 from django.db import models
 from core.models import BaseModel
-
-
+import uuid
 class User(AbstractUser, BaseModel):
     # Extending Django's default user
     email = models.EmailField(unique=True)
@@ -10,8 +12,24 @@ class User(AbstractUser, BaseModel):
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
     objects = UserManager()
-
-
+    @property
+    def staff_member(self)->Staff |None:
+        if hasattr(self,"staff_profile") and self.staff_profile.is_active:
+            return self.staff_profile
+        return None
+    def is_organization_memeber(self,organization_id :uuid.UUID)->bool:
+        staff=self.staff_member
+        if not staff:
+            return False
+        
+        return staff.organization.id==organization_id
+    def is_organization_owner(self,organization_id:uuid.UUID)->bool:
+        staff=self.staff_member
+        if not staff:
+            return False
+        organization =Organization.objects.get(id=organization_id)
+        return staff.email==organization.email 
+    
 class Organization(BaseModel):
     name = models.CharField(max_length=100)
     location = models.CharField(max_length=500, blank=True, null=True)

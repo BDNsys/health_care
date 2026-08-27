@@ -7,9 +7,7 @@
 //!   - Managing local SQLite user cache for offline use
 
 use crate::{
-    db::pool::DbPool,
-    models::user::User,
-    repositories::session_repository::SessionRepository,
+    db::pool::DbPool, models::user::User, repositories::session_repository::SessionRepository,
 };
 use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
@@ -58,7 +56,11 @@ pub async fn exchange_pkce_code_via_django(
 
     let resp = http
         .post(&url)
-        .json(&Payload { code, code_verifier, redirect_uri })
+        .json(&Payload {
+            code,
+            code_verifier,
+            redirect_uri,
+        })
         .send()
         .await?;
 
